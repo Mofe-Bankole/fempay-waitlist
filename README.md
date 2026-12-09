@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fempay landing page
 
-## Getting Started
+The Fempay waitlist landing page: a light, playful Next.js page with custom three.js scenes and a Supabase-backed waitlist. Launching first at LASU.
 
-First, run the development server:
+## Run it
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Production:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+The API route reads these at runtime (server only):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Fallback name also accepted |
+| --- | --- |
+| `SUPABASE_URL` | `NEXT_PUBLIC_SUPABASE_URL` |
+| `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Changing these only needs a restart, not a rebuild.
 
-## Deploy on Vercel
+## Database
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`supabase/waitlist.sql` creates the `waitlist` table (`email`, `role`, `created_at`), a case-insensitive unique index on email, and a row-level-security policy that lets the publishable key insert but not read.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Waitlist API
+
+`POST /api/waitlist` with `{ "email": string, "role": "student" | "merchant" }`.
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| 201 | `joined` | Saved |
+| 200 | `duplicate` | Email already on the list (case-insensitive) |
+| 400 | `invalid_email`, `invalid_role`, `invalid_request` | Bad input |
+| 503 | `unavailable` | Supabase unreachable, timed out (8s) or not configured |
+| 500 | `error` | Supabase rejected the insert (check RLS policy / table) |
+
+## How the 3D works
+
+- One fixed, transparent, click-through canvas renders every scene through drei `View`s, so there is a single WebGL context for the whole page.
+- three.js loads after the page is idle; each section shows a static illustration until its scene is ready, and keeps it if WebGL is unavailable.
+- Rendering stops when no 3D section is on screen or the tab is hidden. Pixel ratio is capped (1.5, or 1.25 on low-end devices, which also get fewer objects).
+- With `prefers-reduced-motion`, scenes render a single still pose and only redraw on scroll.
+- All geometry and textures are procedural: no model or image downloads.
