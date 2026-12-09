@@ -1,30 +1,44 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import "./globals.css";
 
-import localFont from "next/font/local";
-import { DM_Sans } from "next/font/google";
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
-});
-
-export const funnelDisplay = localFont({
-  src: [
-    {
-      path: "../public/FunnelDisplay-Regular.ttf",
-      weight: "400",
-      style: "normal",
-    },
-  ],
-  variable: "--font-funnel-display",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Join the Fempay Waitlist",
+  title: "Fempay · Campus money, built different",
   description:
-    "Get early access to Fempay: secure student financing built for students and families.",
+    "Fempay is your campus financial companion: pay merchants, send money instantly, track your allowance and earn XP rewards. Launching first at LASU. Join the waitlist.",
+  applicationName: "Fempay",
+  openGraph: {
+    title: "Fempay · Campus money, built different",
+    description:
+      "Pay, send, track your allowance and earn XP rewards, all in one campus app. Launching first at LASU.",
+    type: "website",
+    siteName: "Fempay",
+  },
+  twitter: {
+    card: "summary",
+    title: "Fempay · Campus money, built different",
+    description: "Smart money. Smart life. Launching first at LASU.",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#fff8ee",
+  colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -33,10 +47,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${funnelDisplay.variable} antialiased`}>
-        {children}
-      </body>
+    <html
+      lang="en"
+      className={`${bricolage.variable} ${dmSans.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );
 }
